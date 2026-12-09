@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b2118">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TikBox Orders">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="description" content="إنشاء صورة طلب إطار وحفظها أو مشاركتها دون إنترنت">
+<title>طلبات الإطارات</title>
+<style>
+:root{color-scheme:light;--bg:#f5f1ea;--ink:#2b2118;--muted:#786b5e;--line:#ded3c4;--accent:#8a5a2b;--gold:#d9a566;--card:#fffdf9}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:linear-gradient(135deg,#2b2118,#493321);color:#fff7ed;padding:22px 18px}
+header .sub{font-size:12px;color:#e1d0bd;margin-top:5px}
+main{max-width:640px;margin:auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 5px 18px #4a32100b}
+h2{font-size:16px;margin:0 0 12px}
+label{display:block;font-size:14px;font-weight:800;color:#493321;margin:11px 0 5px}
+input,textarea{width:100%;font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid #d9a56688;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;width:100%;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+.primary{background:var(--accent);color:white;margin-top:16px}
+.secondary{background:#f3ece2;color:var(--ink);border:1px solid var(--line);margin-top:10px}
+.upload-preview{height:210px;border:2px dashed #cbbba6;border-radius:13px;background:#faf7f1;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:8px}
+.upload-preview img{display:block;width:100%;height:100%;object-fit:contain;background:#eee7dc}
+.file-input{display:block;width:100%;margin-top:9px;padding:11px;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:14px;direction:ltr}
+.status{min-height:22px;font-size:13px;line-height:1.6;margin-top:8px;color:#76502c;overflow-wrap:anywhere}
+.status.error{color:#a32620}
+.status.success{color:#27633b}
+#resultPreview{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin-top:14px;background:#fff}
+.note{font-size:12px;color:var(--muted);line-height:1.7}
+.hidden{display:none!important}
+@media(max-width:390px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div style="font-size:22px;font-weight:800">🖼️ طلبات الإطارات</div>
+  <div class="sub">إنشاء صورة طلب وحفظها أو مشاركتها — يعمل دون إنترنت</div>
+</header>
+<main>
+  <section class="card">
+    <h2>بيانات الطلب</h2>
+
+    <label for="store">اسم المحل (اختياري)</label>
+    <input id="store" type="text" maxlength="80" placeholder="اسم المحل" autocomplete="organization">
+
+    <label for="photoFile">الصورة الأولى (مطلوبة)</label>
+    <div class="upload-preview" id="photoBox">
+      <div id="photoPlaceholder">لم يتم اختيار الصورة الأولى بعد<br><small>الصورة الأولى مطلوبة</small></div>
+      <img id="photoThumb" class="hidden" alt="معاينة الصورة الأولى">
+    </div>
+    <button type="button" class="secondary" id="choosePhoto">اختيار الصورة الأولى من الهاتف</button>
+    <input id="photoFile" class="file-input" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.heif" aria-label="اختيار الصورة الأولى">
+    <div id="photoStatus" class="status" role="status" aria-live="polite">الصورة الأولى مطلوبة. يمكنك إضافة صورة ثانية اختيارياً.</div>
+
+    <label for="photoFile2">الصورة الثانية (اختيارية)</label>
+    <div class="upload-preview" id="photoBox2">
+      <div id="photoPlaceholder2">لم تتم إضافة صورة ثانية<br><small>اتركها فارغة إذا كان الطلب بصورة واحدة</small></div>
+      <img id="photoThumb2" class="hidden" alt="معاينة الصورة الثانية">
+    </div>
+    <button type="button" class="secondary" id="choosePhoto2">اختيار الصورة الثانية من الهاتف</button>
+    <input id="photoFile2" class="file-input" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.heif" aria-label="اختيار الصورة الثانية">
+    <button type="button" class="secondary" id="clearPhoto2">حذف الصورة الثانية</button>
+    <div id="photoStatus2" class="status" role="status" aria-live="polite">اختيار صورة ثانية اختياري؛ يمكنك تركها فارغة.</div>
+
+    <div class="grid">
+      <div>
+        <label for="colorName">لون الإطار</label>
+        <input id="colorName" type="text" maxlength="40" placeholder="اكتب لون الإطار (مثال: بني، ذهبي، أبيض)">
+      </div>
+      <div>
+        <label for="price">سعر القطعة (د.أ)</label>
+        <input id="price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="مثال: 7">
+      </div>
+    </div>
+
+    <div class="grid">
+      <div><label for="quantity">الكمية</label><input id="quantity" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+      <div><label for="phone">رقم الهاتف</label><input id="phone" type="tel" inputmode="tel" dir="ltr" style="text-align:right" maxlength="30" placeholder="07xxxxxxxx"></div>
+    </div>
+
+    <label for="location">الموقع / العنوان</label>
+    <textarea id="location" rows="2" maxlength="400" placeholder="المدينة، الحي، الشارع"></textarea>
+
+    <label for="orderNumber">رقم الطلب</label>
+    <input id="orderNumber" type="text" maxlength="120" placeholder="رقم أو رمز أو وصف — يقبل الحروف والأرقام">
+
+    <div id="formStatus" class="status" role="status" aria-live="polite"></div>
+    <button type="button" class="primary" id="generate">إنشاء صورة الطلب</button>
+  </section>
+
+  <section class="card">
+    <h2>صورة الطلب</h2>
+    <p class="note">ستظهر المعاينة هنا. يمكنك بعدها حفظ الصورة PNG أو مشاركتها من هاتفك.</p>
+    <canvas id="outputCanvas" class="hidden"></canvas>
+    <img id="resultPreview" class="hidden" alt="معاينة صورة الطلب الناتجة">
+    <button type="button" class="secondary hidden" id="saveImage">حفظ الصورة PNG</button>
+    <button type="button" class="secondary hidden" id="shareImage">مشاركة الصورة</button>
+    <button type="button" class="primary hidden" id="newOrder">طلب جديد — مسح جميع الحقول</button>
+  </section>
+
+  <p class="note" style="text-align:center">ملف مستقل لا يستخدم مكتبات أو خدمات خارجية. لا يتم إرسال بيانات الطلب إلى الإنترنت. احتفظ بنسخة احتياطية من هذا الملف.</p>
+</main>
+
+<script>
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const state = {
+  imageCanvas: null,
+  imageCanvas2: null,
+  imageName: '',
+  imageName2: '',
+  loadingImages: 0,
+  resultBlob: null,
+  resultUrl: null
+};
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_IMAGE_SIDE = 2600;
+
+function setStatus(element, message, type) {
+  element.textContent = message || '';
+  element.classList.remove('error', 'success');
+  if (type) element.classList.add(type);
+}
+
+function roundedRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, radius);
+  } else {
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+}
+
+function wrapText(ctx, value, maxWidth) {
+  const text = String(value || '').trim();
+  if (!text) return ['-'];
+  const words = text.split(/\s+/);
+  const lines = [];
+  let line = '';
+
+  for (const word of words) {
+    const candidate = line ? line + ' ' + word : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    if (ctx.measureText(word).width <= maxWidth) {
+      line = word;
+    } else {
+      // Break exceptionally long IDs/URLs without losing characters.
+      let fragment = '';
+      for (const char of Array.from(word)) {
+        if (fragment && ctx.measureText(fragment + char).width > maxWidth) {
+          lines.push(fragment);
+          fragment = char;
+        } else {
+          fragment += char;
+        }
+      }
+      line = fragment;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : ['-'];
+}
+
+function getImageDimensions(source) {
+  return {
+    width: source.naturalWidth || source.videoWidth || source.width || 0,
+    height: source.naturalHeight || source.videoHeight || source.height || 0
+  };
+}
+
+async function decodeSelectedFile(file) {
+  // Android document providers sometimes return unusual MIME types; validate the
+  // actual file size, then decode through the standard HTMLImageElement path.
+  if (!file || !file.size) throw new Error('الملف المختار فارغ أو غير متاح.');
+  if (file.size > MAX_FILE_BYTES) throw new Error('حجم الصورة أكبر من 50 ميغابايت. اختر نسخة أصغر.');
+
+  let objectUrl = null;
+  let source = null;
+  try {
+    objectUrl = URL.createObjectURL(file);
+    source = await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('تعذر قراءة الصورة. جرّب اختيارها مرة أخرى أو اختر نسخة بصيغة JPG أو PNG.'));
+      image.src = objectUrl;
+    });
+
+    const dims = getImageDimensions(source);
+    if (!dims.width || !dims.height) throw new Error('تم اختيار الملف، لكن تعذر قراءة أبعاد الصورة.');
+
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(dims.width, dims.height));
+    const targetWidth = Math.max(1, Math.round(dims.width * scale));
+    const targetHeight = Math.max(1, Math.round(dims.height * scale));
+    const normalized = document.createElement('canvas');
+    normalized.width = targetWidth;
+    normalized.height = targetHeight;
+    const context = normalized.getContext('2d', { alpha: false });
+    if (!context) throw new Error('المتصفح لا يستطيع تجهيز الصورة. أغلق بعض التطبيقات وحاول مجدداً.');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, targetWidth, targetHeight);
+    context.drawImage(source, 0, 0, targetWidth, targetHeight);
+    if (!normalized.width || !normalized.height) throw new Error('فشل تجهيز الصورة للاستخدام.');
+    return normalized;
+  } finally {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function resetGeneratedResult() {
+  state.resultBlob = null;
+  if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
+  state.resultUrl = null;
+  $('resultPreview').removeAttribute('src');
+  $('resultPreview').classList.add('hidden');
+  $('saveImage').classList.add('hidden');
+  $('shareImage').classList.add('hidden');
+}
+
+try {
+  const savedStore = localStorage.getItem('frameOrdersStoreName');
+  if (savedStore) $('store').value = savedStore;
+} catch (_) {
+  // Private browsing or restricted file origins may disable localStorage; the app still works.
+}
+
+function setImageLoading(isLoading) {
+  state.loadingImages = Math.max(0, state.loadingImages + (isLoading ? 1 : -1));
+  $('generate').disabled = state.loadingImages > 0;
+}
+
+async function handlePhotoSelection(event, slot) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const isSecond = slot === 2;
+  const imageKey = isSecond ? 'imageCanvas2' : 'imageCanvas';
+  const thumb = $(isSecond ? 'photoThumb2' : 'photoThumb');
+  const placeholder = $(isSecond ? 'photoPlaceholder2' : 'photoPlaceholder');
+  const status = $(isSecond ? 'photoStatus2' : 'photoStatus');
+
+  setImageLoading(true);
+  state[imageKey] = null;
+  resetGeneratedResult();
+  thumb.classList.add('hidden');
+  placeholder.classList.remove('hidden');
+  placeholder.textContent = 'جاري تحميل الصورة وتجهيزها...';
+  setStatus(status, 'جاري قراءة الصورة. انتظر حتى تظهر المعاينة.', '');
+
+  try {
+    const normalized = await decodeSelectedFile(file);
+    state[imageKey] = normalized;
+    if (isSecond) state.imageName2 = file.name || 'الصورة الثانية';
+    else state.imageName = file.name || 'الصورة الأولى';
+
+    thumb.src = normalized.toDataURL('image/jpeg', 0.88);
+    thumb.classList.remove('hidden');
+    placeholder.classList.add('hidden');
+    setStatus(
+      status,
+      'تم تحميل ' + (isSecond ? 'الصورة الثانية' : 'الصورة الأولى') +
+      ' بنجاح (' + normalized.width + ' × ' + normalized.height + ').',
+      'success'
+    );
+  } catch (error) {
+    state[imageKey] = null;
+    thumb.removeAttribute('src');
+    thumb.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+    placeholder.textContent = isSecond ? 'لم تتم إضافة صورة ثانية' : 'لم يتم تحميل صورة صالحة';
+    setStatus(status, error && error.message ? error.message : 'حدث خطأ أثناء تحميل الصورة.', 'error');
+  } finally {
+    setImageLoading(false);
+    event.target.value = '';
+  }
+}
+
+$('choosePhoto').addEventListener('click', () => $('photoFile').click());
+$('choosePhoto2').addEventListener('click', () => $('photoFile2').click());
+$('photoFile').addEventListener('change', (event) => handlePhotoSelection(event, 1));
+$('photoFile2').addEventListener('change', (event) => handlePhotoSelection(event, 2));
+$('clearPhoto2').addEventListener('click', () => {
+  state.imageCanvas2 = null;
+  state.imageName2 = '';
+  $('photoFile2').value = '';
+  $('photoThumb2').removeAttribute('src');
+  $('photoThumb2').classList.add('hidden');
+  $('photoPlaceholder2').classList.remove('hidden');
+  $('photoPlaceholder2').innerHTML = 'لم تتم إضافة صورة ثانية<br><small>اتركها فارغة إذا كان الطلب بصورة واحدة</small>';
+  setStatus($('photoStatus2'), 'تم حذف الصورة الثانية. سيظهر الطلب بالصورة الأولى فقط.', 'success');
+  resetGeneratedResult();
+});
+
+function drawOrderImage() {
+  if (!state.imageCanvas || !state.imageCanvas.width || !state.imageCanvas.height) {
+    throw new Error('لم يتم تجهيز صورة الإطار بعد. اختر الصورة وانتظر رسالة نجاح التحميل.');
+  }
+
+  const priceRaw = $('price').value.trim();
+  const price = Number(priceRaw);
+  const quantityRaw = $('quantity').value.trim();
+  const quantity = Number(quantityRaw);
+  const phone = $('phone').value.trim();
+
+  if (priceRaw === '' || !Number.isFinite(price) || price < 0) {
+    throw new Error('أدخل سعراً صحيحاً يساوي صفراً أو أكثر.');
+  }
+  if (quantityRaw === '' || !Number.isInteger(quantity) || quantity < 1) {
+    throw new Error('أدخل كمية صحيحة: عدد صحيح يبدأ من 1.');
+  }
+  if (!phone) throw new Error('أدخل رقم الهاتف.');
+  const total = Math.round((price * quantity + Number.EPSILON) * 100) / 100;
+
+  const canvas = $('outputCanvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('تعذر إنشاء مساحة الرسم في المتصفح.');
+
+  const W = 1080;
+  const photoX = 60, photoY = 190, photoW = 960, photoH = 590;
+  const gap = 14;
+  const rowH = 76;
+  let y = 820;
+
+  // Measure address and free-text order reference before allocating final canvas height.
+  ctx.font = 'bold 31px system-ui, Tahoma, Arial, sans-serif';
+  ctx.direction = 'rtl';
+  const addressLines = wrapText(ctx, $('location').value.trim() || '-', 900);
+  const orderLines = wrapText(ctx, $('orderNumber').value.trim() || '-', 900);
+  const addressCardH = 54 + addressLines.length * 38;
+  const orderCardH = 54 + orderLines.length * 38;
+
+  const rowsBlockH = rowH + gap + rowH + gap + rowH + gap + 108 + gap + rowH + gap;
+  const footerY = y + rowsBlockH + addressCardH + gap + orderCardH + 74;
+  canvas.width = W;
+  canvas.height = Math.max(1650, Math.ceil(footerY + 70));
+
+  // Canvas resize resets all drawing state.
+  ctx.fillStyle = '#f5f1ea';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Header.
+  ctx.fillStyle = '#2b2118';
+  ctx.fillRect(0, 0, W, 155);
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#fff7ed';
+  ctx.font = 'bold 52px system-ui, Tahoma, Arial, sans-serif';
+  ctx.fillText($('store').value.trim() || 'طلب إطار', W - 60, 62, 850);
+  ctx.fillStyle = '#d9a566';
+  ctx.font = '28px system-ui, Tahoma, Arial, sans-serif';
+  ctx.fillText('تفاصيل الطلب', W - 60, 115);
+  ctx.direction = 'ltr';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#e8d9c8';
+  ctx.font = '25px Arial, sans-serif';
+  ctx.fillText(new Date().toLocaleDateString('en-GB'), 60, 84);
+
+  // One photo fills the photo area. With two photos, display them side-by-side.
+  // Both photos keep their original aspect ratio and are never stretched or cropped.
+  ctx.save();
+  roundedRect(ctx, photoX, photoY, photoW, photoH, 26);
+  ctx.clip();
+  ctx.fillStyle = '#e6ddcf';
+  ctx.fillRect(photoX, photoY, photoW, photoH);
+
+  function drawFittedPhoto(source, x, y, w, h) {
+    if (!source) return;
+    const scale = Math.min(w / source.width, h / source.height);
+    const drawW = source.width * scale;
+    const drawH = source.height * scale;
+    ctx.drawImage(source, x + (w - drawW) / 2, y + (h - drawH) / 2, drawW, drawH);
+  }
+
+  // Clear, print-friendly number markers identify each photo in the generated order image.
+  function drawPhotoNumber(number, centerX, centerY) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 39, 0, Math.PI * 2);
+    ctx.fillStyle = '#2b2118';
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#d9a566';
+    ctx.stroke();
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fffdf9';
+    ctx.font = 'bold 42px Arial, sans-serif';
+    ctx.fillText(String(number), centerX, centerY + 1);
+    ctx.restore();
+  }
+
+  if (state.imageCanvas2) {
+    const innerGap = 14;
+    const eachW = (photoW - innerGap) / 2;
+    // First image appears on the right (Arabic reading order), second on the left.
+    drawFittedPhoto(state.imageCanvas, photoX + eachW + innerGap, photoY, eachW, photoH);
+    drawFittedPhoto(state.imageCanvas2, photoX, photoY, eachW, photoH);
+    ctx.strokeStyle = '#fffdf9';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(photoX + eachW + innerGap / 2, photoY + 12);
+    ctx.lineTo(photoX + eachW + innerGap / 2, photoY + photoH - 12);
+    ctx.stroke();
+    // Photo 1 is on the right; photo 2 is on the left (Arabic reading order).
+    drawPhotoNumber(1, photoX + eachW + innerGap + eachW - 54, photoY + 55);
+    drawPhotoNumber(2, photoX + 54, photoY + 55);
+  } else {
+    drawFittedPhoto(state.imageCanvas, photoX, photoY, photoW, photoH);
+    drawPhotoNumber(1, photoX + photoW - 54, photoY + 55);
+  }
+  ctx.restore();
+  roundedRect(ctx, photoX, photoY, photoW, photoH, 26);
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#8a5a2b';
+  ctx.stroke();
+
+  y = 820;
+  function drawRow(label, value, swatch) {
+    ctx.fillStyle = '#fffdf9';
+    roundedRect(ctx, 60, y, 960, rowH, 18);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ded3c4';
+    ctx.stroke();
+
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#493321';
+    ctx.font = 'bold 30px system-ui, Tahoma, Arial, sans-serif';
+    ctx.fillText(label, 980, y + rowH / 2);
+
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#2b2118';
+    ctx.font = 'bold 36px system-ui, Tahoma, Arial, sans-serif';
+    ctx.fillText(String(value), swatch ? 150 : 80, y + rowH / 2, swatch ? 680 : 850);
+
+    if (swatch) {
+      ctx.beginPath();
+      ctx.arc(105, y + rowH / 2, 22, 0, Math.PI * 2);
+      ctx.fillStyle = swatch;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#2b2118';
+      ctx.stroke();
+    }
+    y += rowH + gap;
+  }
+
+  drawRow('لون الإطار', $('colorName').value.trim() || '-');
+  drawRow('سعر القطعة', price.toFixed(2) + ' د.أ', null);
+  drawRow('الكمية', String(quantity), null);
+
+  ctx.fillStyle = '#2b2118';
+  roundedRect(ctx, 60, y, 960, 108, 18);
+  ctx.fill();
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#d9a566';
+  ctx.font = 'bold 33px system-ui, Tahoma, Arial, sans-serif';
+  ctx.fillText('الإجمالي', 980, y + 54);
+  ctx.direction = 'ltr';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 44px system-ui, Tahoma, Arial, sans-serif';
+  ctx.fillText(total.toFixed(2) + ' د.أ', 80, y + 54);
+  y += 108 + gap;
+
+  drawRow('رقم الهاتف', phone, null);
+
+  function drawTextCard(title, lines, height) {
+    ctx.fillStyle = '#fffdf9';
+    roundedRect(ctx, 60, y, 960, height, 18);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ded3c4';
+    ctx.stroke();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#493321';
+    ctx.font = 'bold 29px system-ui, Tahoma, Arial, sans-serif';
+    ctx.fillText(title, 980, y + 25);
+    ctx.fillStyle = '#2b2118';
+    ctx.font = 'bold 32px system-ui, Tahoma, Arial, sans-serif';
+    lines.forEach((line, index) => ctx.fillText(line, 980, y + 62 + index * 38, 900));
+    y += height + gap;
+  }
+
+  drawTextCard('الموقع / العنوان', addressLines, addressCardH);
+  drawTextCard('رقم الطلب', orderLines, orderCardH);
+
+  ctx.fillStyle = '#b9a58e';
+  ctx.fillRect(60, y + 4, 960, 2);
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#8a5a2b';
+  ctx.font = '24px system-ui, Tahoma, Arial, sans-serif';
+  ctx.fillText('شكراً لطلبكم', W / 2, y + 42);
+
+  return canvas;
+}
+
+function canvasToBlob(canvas) {
+  return new Promise((resolve, reject) => {
+    try {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('فشل تحويل صورة الطلب إلى PNG. جرّب صورة أصغر أو أغلق التطبيقات الأخرى.'));
+      }, 'image/png');
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+$('generate').addEventListener('click', async () => {
+  setStatus($('formStatus'), '', '');
+  if (state.loadingImages > 0) {
+    setStatus($('formStatus'), 'ما زالت الصورة تُحمّل. انتظر حتى يكتمل التحميل.', 'error');
+    return;
+  }
+  if (!state.imageCanvas) {
+    setStatus($('formStatus'), 'لم يتم تحميل صورة صالحة بعد. راجع حالة الصورة أعلى زر الإنشاء واخترها مجدداً إذا لزم الأمر.', 'error');
+    $('photoFile').focus();
+    return;
+  }
+
+  const button = $('generate');
+  button.disabled = true;
+  button.textContent = 'جاري إنشاء الصورة...';
+  try {
+    const canvas = drawOrderImage();
+    const blob = await canvasToBlob(canvas);
+    state.resultBlob = blob;
+    if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
+    state.resultUrl = URL.createObjectURL(blob);
+    $('resultPreview').src = state.resultUrl;
+    $('resultPreview').classList.remove('hidden');
+    $('saveImage').classList.remove('hidden');
+    $('shareImage').classList.remove('hidden');
+    $('newOrder').classList.remove('hidden');
+    try { localStorage.setItem('frameOrdersStoreName', $('store').value.trim()); } catch (_) {}
+    setStatus($('formStatus'), 'تم إنشاء صورة الطلب بنجاح. يمكنك حفظها أو مشاركتها.', 'success');
+    $('resultPreview').scrollIntoView({behavior:'smooth', block:'center'});
+  } catch (error) {
+    setStatus($('formStatus'), error && error.message ? error.message : 'حدث خطأ أثناء إنشاء صورة الطلب.', 'error');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'إنشاء صورة الطلب';
+  }
+});
+
+function resetForNewOrder() {
+  // Clear every field and both selected photos while keeping the app open.
+  for (const id of ['store', 'price', 'phone', 'location', 'orderNumber', 'colorName']) {
+    $(id).value = '';
+  }
+  $('quantity').value = '1';
+  for (const id of ['photoFile', 'photoFile2']) $(id).value = '';
+
+  state.imageCanvas = null;
+  state.imageCanvas2 = null;
+  state.imageName = '';
+  state.imageName2 = '';
+  state.loadingImages = 0;
+
+  for (const [thumbId, placeholderId, placeholderText] of [
+    ['photoThumb', 'photoPlaceholder', 'لم يتم اختيار الصورة الأولى بعد'],
+    ['photoThumb2', 'photoPlaceholder2', 'لم تتم إضافة صورة ثانية']
+  ]) {
+    $(thumbId).removeAttribute('src');
+    $(thumbId).classList.add('hidden');
+    $(placeholderId).classList.remove('hidden');
+    $(placeholderId).textContent = placeholderText;
+  }
+  setStatus($('photoStatus'), 'الصورة الأولى مطلوبة. يمكنك إضافة صورة ثانية اختيارياً.', '');
+  setStatus($('photoStatus2'), 'اختيار صورة ثانية اختياري؛ يمكنك تركها فارغة.', '');
+  setStatus($('formStatus'), 'تم مسح بيانات الطلب السابق. يمكنك إدخال طلب جديد.', 'success');
+
+  resetGeneratedResult();
+  const canvas = $('outputCanvas');
+  const ctx = canvas.getContext('2d');
+  if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvas.width = 1;
+  canvas.height = 1;
+  $('newOrder').classList.add('hidden');
+  $('generate').disabled = false;
+  $('generate').textContent = 'إنشاء صورة الطلب';
+  $('store').focus();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+$('newOrder').addEventListener('click', resetForNewOrder);
+
+$('saveImage').addEventListener('click', async () => {
+  if (!state.resultBlob) {
+    setStatus($('formStatus'), 'أنشئ صورة الطلب أولاً قبل الحفظ.', 'error');
+    return;
+  }
+  if (window.AndroidBridge && window.AndroidBridge.saveImage) {
+    const reader = new FileReader();
+    reader.onloadend = () => window.AndroidBridge.saveImage(String(reader.result));
+    reader.readAsDataURL(state.resultBlob);
+    return;
+  }
+  // On iPhone/iPad, the native share sheet provides the reliable Save Image action.
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isAppleMobile && navigator.share) {
+    const file = new File([state.resultBlob], 'TikBox-order.png', {type:'image/png'});
+    try {
+      if (!navigator.canShare || navigator.canShare({files:[file]})) {
+        await navigator.share({files:[file], title:'صورة طلب TikBox'});
+        return;
+      }
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      setStatus($('formStatus'), 'تعذر فتح قائمة الحفظ. استخدم زر مشاركة الصورة.', 'error');
+      return;
+    }
+  }
+  const url = URL.createObjectURL(state.resultBlob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'frame-order-' + new Date().toISOString().slice(0, 10) + '.png';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+
+$('shareImage').addEventListener('click', async () => {
+  if (!state.resultBlob) {
+    setStatus($('formStatus'), 'أنشئ صورة الطلب أولاً قبل المشاركة.', 'error');
+    return;
+  }
+  if (window.AndroidBridge && window.AndroidBridge.shareImage) {
+    const reader = new FileReader();
+    reader.onloadend = () => window.AndroidBridge.shareImage(String(reader.result));
+    reader.readAsDataURL(state.resultBlob);
+    return;
+  }
+  const file = new File([state.resultBlob], 'frame-order.png', {type:'image/png'});
+  try {
+    if (navigator.canShare && navigator.canShare({files:[file]}) && navigator.share) {
+      await navigator.share({files:[file], title:'طلب إطار'});
+    } else {
+      setStatus($('formStatus'), 'المشاركة المباشرة غير مدعومة في هذا المتصفح. احفظ الصورة أولاً ثم أرسلها من المعرض.', 'error');
+    }
+  } catch (error) {
+    if (error && error.name !== 'AbortError') {
+      setStatus($('formStatus'), 'تعذرت المشاركة من المتصفح. احفظ الصورة ثم أرسلها من المعرض.', 'error');
+    }
+  }
+});
+
+// Register the offline cache when served from GitHub Pages (HTTPS).
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+
+window.addEventListener('beforeunload', () => {
+  if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
+});
+</script>
+</body>
+</html>
